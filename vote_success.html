@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block title %}Ballot submitted · VoteSphere{% endblock %}
+{% block content %}
+<div class="row justify-content-center py-4 py-md-5">
+  <div class="col-lg-8">
+    <section class="card p-4 p-md-5 text-center reveal">
+      <div class="mx-auto mb-4 d-grid place-items-center rounded-circle" style="width:92px;height:92px;background:#e8faf3;color:#15966c;font-size:2.6rem;box-shadow:0 0 0 12px #e8faf355" aria-hidden="true">✓</div>
+      <div class="section-kicker mb-2">YOUR BALLOT HAS BEEN RECORDED</div>
+      <h1 class="display-6 fw-bold mb-3">Congratulations!</h1>
+      <p class="lead muted mb-4">Your vote matters a lot. Thank you for taking part in <strong class="text-dark">{{ election.title }}</strong>.</p>
+      <div class="rounded-4 p-3 p-md-4 mb-4 text-start" style="background:#f5f7fc">
+        <div class="fw-semibold mb-1">You made your voice heard.</div>
+        <div class="small muted">Your ballot has been securely recorded. To protect election integrity, you can only vote once in this election.</div>
+      </div>
+      <div class="alert alert-info border-0 rounded-4 text-start small">
+        SMS is in development logging mode: a confirmation is written to the server log, but no text message is sent. Configure an SMS provider to enable delivery.
+      </div>
+      <div class="d-flex flex-wrap justify-content-center gap-2">
+        <a class="btn btn-primary px-4" href="{{ url_for('index') }}">Explore elections</a>
+        <a class="btn btn-outline-secondary px-4" href="{{ url_for('election_detail',election_id=election.id) }}">Back to election</a>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

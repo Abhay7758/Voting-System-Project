@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+{% block title %}Admin dashboard · VoteSphere{% endblock %}
+{% block content %}
+<header class="mb-4 reveal">
+  <div class="section-kicker mb-2">CONTROL CENTER</div>
+  <h1 class="display-6 fw-bold mb-2">Admin dashboard</h1>
+  <p class="muted mb-0">Manage elections, candidates and voter access from one place.</p>
+</header>
+
+{% set totals = namespace(votes=0) %}
+{% for e in elections %}{% set totals.votes = totals.votes + e.votes %}{% endfor %}
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-4"><div class="card p-3 p-md-4 h-100"><div class="muted small fw-semibold">ELECTIONS</div><div class="h2 fw-bold mb-0 mt-2">{{ elections|length }}</div></div></div>
+  <div class="col-6 col-lg-4"><div class="card p-3 p-md-4 h-100"><div class="muted small fw-semibold">BALLOTS RECORDED</div><div class="h2 fw-bold mb-0 mt-2">{{ totals.votes }}</div></div></div>
+  <div class="col-12 col-lg-4"><div class="card p-3 p-md-4 h-100"><div class="muted small fw-semibold">VOTER ACCOUNTS</div><div class="h2 fw-bold mb-0 mt-2">{{ users|length }}</div></div></div>
+</div>
+
+<section class="card p-4 p-md-5 mb-5 reveal">
+  <div class="section-kicker mb-2">START SOMETHING NEW</div>
+  <h2 class="h4 fw-bold">Create an election</h2>
+  <p class="muted">Set up the details first. You can add candidates and open voting below.</p>
+  <form method="post" action="{{ url_for('create_election') }}" class="row g-3">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="col-md-5"><label class="form-label" for="election-title">Election title</label><input id="election-title" class="form-control" name="title" placeholder="e.g. Student council election" required></div>
+    <div class="col-md-7"><label class="form-label" for="election-description">Description</label><input id="election-description" class="form-control" name="description" placeholder="What are voters choosing?"></div>
+    <div class="col-md-6"><label class="form-label" for="new-opens-at">Voting opens (UTC)</label><input id="new-opens-at" type="datetime-local" class="form-control" name="opens_at"></div>
+    <div class="col-md-6"><label class="form-label" for="new-closes-at">Voting closes (UTC)</label><input id="new-closes-at" type="datetime-local" class="form-control" name="closes_at"></div>
+    <div class="col-12 small muted">Set both dates to schedule a voting window, or leave both blank for manual opening.</div>
+    <div class="col-12"><button class="btn btn-primary px-4">＋ Create draft</button></div>
+  </form>
+</section>
+
+<div class="d-flex justify-content-between align-items-end mb-3">
+  <div><div class="section-kicker mb-2">ELECTION WORKSPACE</div><h2 class="h3 fw-bold mb-0">Manage elections</h2></div>
+  <span class="muted small">{{ elections|length }} total</span>
+</div>
+{% for e in elections %}
+<section class="card p-4 p-md-5 mb-3 reveal reveal-delay-{{ loop.index % 3 }}">
+  <div class="d-flex flex-wrap justify-content-between gap-3">
+    <div class="flex-grow-1">
+      {% if e.effective_status=='open' %}<span class="pill bg-success-subtle text-success">OPEN</span>
+      {% elif e.effective_status=='closed' %}<span class="pill bg-secondary-subtle text-secondary">CLOSED</span>
+      {% elif e.effective_status=='scheduled' %}<span class="pill bg-light text-primary">SCHEDULED</span>
+      {% else %}<span class="pill bg-light text-primary">DRAFT</span>{% endif %}
+      <h3 class="h4 fw-bold mt-3 mb-1">{{ e.title }}</h3>
+      <div class="muted small">{{ e.votes }} ballot{{ '' if e.votes==1 else 's' }} recorded <span class="mx-1">·</span> Election #{{ e.id }}</div>
+    </div>
+    <form method="post" action="{{ url_for('set_status',election_id=e.id) }}" class="row g-2 align-items-end" style="max-width:560px">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="col-sm-4"><label class="form-label small mb-1" for="status-{{ e.id }}">Status</label><select id="status-{{ e.id }}" name="status" class="form-select">
+        <option value="draft" {% if e.status=='draft' %}selected{% endif %}>Draft</option>
+        <option value="open" {% if e.status=='open' %}selected{% endif %}>Open voting</option>
+        <option value="closed" {% if e.status=='closed' %}selected{% endif %}>Closed</option>
+      </select></div>
+      <div class="col-sm-4"><label class="form-label small mb-1" for="opens-{{ e.id }}">Opens (UTC)</label><input id="opens-{{ e.id }}" type="datetime-local" name="opens_at" value="{{ e.opens_at|utc_input }}" class="form-control"></div>
+      <div class="col-sm-4"><label class="form-label small mb-1" for="closes-{{ e.id }}">Closes (UTC)</label><input id="closes-{{ e.id }}" type="datetime-local" name="closes_at" value="{{ e.closes_at|utc_input }}" class="form-control"></div>
+      <div class="col-12"><button class="btn btn-outline-primary">Update status & schedule</button></div>
+    </form>
+  </div>
+  {% if e.opens_at and e.closes_at %}<div class="small muted mt-3">Voting window: {{ e.opens_at|utc_display }} – {{ e.closes_at|utc_display }}</div>{% endif %}
+  <hr class="my-4" style="border-color:#e8ebf3">
+  <h4 class="h6 fw-bold mb-3">Add a candidate</h4>
+  <form method="post" enctype="multipart/form-data" action="{{ url_for('add_candidate',election_id=e.id) }}" class="row g-2">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="col-md-4"><label class="visually-hidden" for="candidate-{{ e.id }}">Candidate name</label><input id="candidate-{{ e.id }}" class="form-control" name="name" placeholder="Candidate name" required></div>
+    <div class="col-md-5"><label class="visually-hidden" for="manifesto-{{ e.id }}">Candidate statement</label><input id="manifesto-{{ e.id }}" class="form-control" name="manifesto" placeholder="Short statement or manifesto"></div>
+    <div class="col-md-3"><label class="form-label small mb-1" for="symbol-{{ e.id }}">Party symbol</label><input id="symbol-{{ e.id }}" class="form-control" type="file" name="symbol" accept="image/png,image/jpeg,image/webp"></div>
+    <div class="col-12"><div class="small muted">Optional PNG, JPG, or WebP image · maximum 2 MB</div></div>
+    <div class="col-12"><button class="btn btn-dark">＋ Add candidate</button></div>
+  </form>
+  <div class="d-flex flex-wrap gap-3 mt-4">
+    <a class="small fw-semibold text-decoration-none" href="{{ url_for('election_detail',election_id=e.id) }}">Open election page →</a>
+    <a class="small fw-semibold text-decoration-none" href="{{ url_for('results',election_id=e.id) }}">Preview tally →</a>
+  </div>
+</section>
+{% else %}
+<div class="card p-5 text-center mb-5"><h3 class="h5 fw-bold">No elections yet</h3><p class="muted mb-0">Create your first draft above to get started.</p></div>
+{% endfor %}
+
+<section class="card p-4 p-md-5 mt-5 reveal">
+  <div class="section-kicker mb-2">ACCESS MANAGEMENT</div>
+  <h2 class="h3 fw-bold mb-1">Voter accounts</h2>
+  <p class="muted">Enable or disable voter access.</p>
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead><tr><th>Username</th><th>Role</th><th>Phone</th><th>State</th><th class="text-end">Action</th></tr></thead>
+      <tbody>
+      {% for u in users %}
+      <tr>
+        <td class="fw-semibold">{{ u.username }}</td><td><span class="badge rounded-pill text-bg-light">{{ u.role }}</span></td>
+        <td>{% if u.role!='admin' %}<form method="post" action="{{ url_for('update_user_phone',user_id=u.id) }}" class="d-flex gap-2"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label class="visually-hidden" for="phone-{{ u.id }}">Phone number for {{ u.username }}</label><input id="phone-{{ u.id }}" class="form-control form-control-sm" type="tel" name="phone_number" required autocomplete="off" placeholder="{{ 'Update phone' if u.phone_number else 'Add phone' }}"><button class="btn btn-sm btn-outline-primary">Save</button></form>{% else %}<span class="muted small">—</span>{% endif %}</td>
+        <td><span class="d-inline-flex align-items-center gap-2"><span class="rounded-circle {{ 'bg-success' if u.active else 'bg-secondary' }}" style="width:8px;height:8px"></span>{{ 'Active' if u.active else 'Disabled' }}</span></td>
+        <td class="text-end">{% if u.role!='admin' %}<form method="post" action="{{ url_for('toggle_user',user_id=u.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-outline-secondary">{{ 'Disable' if u.active else 'Enable' }}</button></form>{% else %}<span class="muted small">Protected</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

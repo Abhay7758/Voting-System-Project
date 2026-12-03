@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% block title %}Sign in · VoteSphere{% endblock %}
+{% block content %}
+<div class="row justify-content-center py-3 py-md-5">
+  <div class="col-md-7 col-lg-5">
+    <div class="card p-4 p-md-5 reveal">
+      <div class="rounded-4 d-grid place-items-center mb-4" style="width:52px;height:52px;background:#eff1ff;color:#4b64f2;font-size:1.5rem" aria-hidden="true">↗</div>
+      <div class="section-kicker mb-2">WELCOME BACK</div>
+      <h1 class="h2 fw-bold">Sign in to VoteSphere</h1>
+      <p class="muted mb-4">Pick up where you left off and make your voice heard.</p>
+      <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label class="form-label" for="username">Username or phone number</label>
+        <input class="form-control mb-3" id="username" name="username" required autocomplete="username" placeholder="Username or +15551234567">
+        <label class="form-label" for="password">Password</label>
+        <input class="form-control mb-4" id="password" type="password" name="password" required autocomplete="current-password" placeholder="Your password">
+        <button class="btn btn-primary btn-lg w-100">Sign in <span aria-hidden="true">→</span></button>
+      </form>
+      <p class="small muted mt-4 mb-0 text-center">New voter? <a class="fw-semibold" href="{{ url_for('register') }}">Create your account</a></p>
+    </div>
+    <div class="text-center small muted mt-3">Your account keeps your voting experience secure.</div>
+  </div>
+</div>
+{% endblock %}

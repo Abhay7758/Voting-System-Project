@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+{% block content %}
+<a class="small text-decoration-none fw-semibold" href="{{ url_for('index') }}">← All elections</a>
+<section class="card p-4 p-md-5 mt-3 mb-5 reveal">
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
+    {% if election.effective_status=='open' %}<span class="pill bg-success-subtle text-success">VOTING IS OPEN</span>
+    {% elif election.effective_status=='closed' %}<span class="pill bg-secondary-subtle text-secondary">ELECTION CLOSED</span>
+    {% elif election.effective_status=='scheduled' %}<span class="pill bg-light text-primary">VOTING SCHEDULED</span>
+    {% else %}<span class="pill bg-light text-primary">COMING SOON</span>{% endif %}
+    <span class="muted small">Election #{{ election.id }}</span>
+  </div>
+  <h1 class="display-6 fw-bold mb-3">{{ election.title }}</h1>
+  <p class="muted mb-4" style="max-width:760px">{{ election.description or 'Read through the candidates and their statements before making your choice.' }}</p>
+  {% if election.opens_at and election.closes_at %}
+  <div class="small muted mb-3"><strong>Voting window (UTC):</strong> {{ election.opens_at|utc_display }} – {{ election.closes_at|utc_display }}</div>
+  {% endif %}
+  {% if election.effective_status=='open' %}
+  <div class="alert alert-success border-0 rounded-4 mb-0"><strong>Your voice matters.</strong> Voting is open. You can submit one ballot for this election.</div>
+  {% elif election.effective_status=='scheduled' %}
+  <div class="alert alert-info border-0 rounded-4 mb-0">Voting opens at {{ election.opens_at|utc_display }}. Come back during the scheduled voting window.</div>
+  {% elif election.effective_status=='closed' %}
+  <div class="alert alert-secondary border-0 rounded-4 mb-0">Voting has ended for this election.</div>
+  {% else %}
+  <div class="alert alert-warning border-0 rounded-4 mb-0">This election is not open yet. Check back when voting begins.</div>
+  {% endif %}
+</section>
+
+<div class="d-flex justify-content-between align-items-end mb-3">
+  <div><div class="section-kicker mb-2">MEET THE CANDIDATES</div><h2 class="h3 fw-bold mb-0">The ballot</h2></div>
+  <span class="muted small">{{ candidates|length }} candidate{{ '' if candidates|length==1 else 's' }}</span>
+</div>
+<div class="row g-3">
+  {% for c in candidates %}
+  <div class="col-md-6">
+    <article class="card p-4 h-100 reveal reveal-delay-{{ loop.index % 3 }}">
+      <div class="d-flex gap-3 align-items-start">
+        {% if c.symbol_file %}
+        <img src="{{ url_for('candidate_symbol',filename=c.symbol_file) }}" alt="{{ c.name }} party symbol" class="rounded-3 flex-shrink-0" width="64" height="64" style="object-fit:contain;background:#f5f7fc;padding:4px">
+        {% else %}
+        <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0 fw-bold" style="width:54px;height:54px;background:#eff1ff;color:#4b64f2;font-size:1.2rem">{{ c.name[:1]|upper }}</div>
+        {% endif %}
+        <div><h3 class="h5 fw-bold mb-2">{{ c.name }}</h3><p class="muted mb-0">{{ c.manifesto or 'No candidate statement supplied.' }}</p></div>
+      </div>
+    </article>
+  </div>
+  {% else %}
+  <div class="col-12"><div class="card p-4 muted">Candidate information will appear here once it is available.</div></div>
+  {% endfor %}
+</div>
+
+{% if election.effective_status=='open' and session.get('user_id') and not voted and candidates %}
+<section class="card p-4 p-md-5 mt-4 reveal">
+  <div class="section-kicker mb-2">MAKE YOUR CHOICE</div>
+  <h2 class="h3 fw-bold">Cast your ballot</h2>
+  <p class="muted mb-4">Select one candidate. Your submission cannot be changed.</p>
+  <form method="post" action="{{ url_for('cast_vote',election_id=election.id) }}" data-confirm-submit="Submit your ballot? This action cannot be undone.">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% for c in candidates %}
+    <label class="candidate-option d-flex align-items-center gap-3 border rounded-4 p-3 p-md-4 mb-2">
+      <input class="form-check-input m-0 flex-shrink-0" type="radio" name="candidate_id" value="{{ c.id }}" required>
+      {% if c.symbol_file %}<img src="{{ url_for('candidate_symbol',filename=c.symbol_file) }}" alt="" class="rounded-3 flex-shrink-0" width="44" height="44" style="object-fit:contain;background:#fff;padding:3px">{% endif %}
+      <span class="flex-grow-1"><span class="fw-semibold d-block">{{ c.name }}</span><span class="small muted">Select this candidate</span></span>
+      <span class="text-primary fw-bold" aria-hidden="true">→</span>
+    </label>
+    {% endfor %}
+    <button class="btn btn-primary btn-lg mt-3 px-4">Submit ballot <span aria-hidden="true">→</span></button>
+  </form>
+</section>
+{% elif voted %}
+<div class="alert alert-success border-0 rounded-4 mt-4"><strong>Ballot recorded.</strong> A ballot is already recorded for your account in this election. Thank you for participating.</div>
+{% elif election.effective_status=='open' and not session.get('user_id') %}
+<div class="card p-4 mt-4"><h2 class="h5 fw-bold">Ready to vote?</h2><p class="muted">Sign in to cast your ballot.</p><a class="btn btn-primary align-self-start" href="{{ url_for('login') }}">Sign in to continue →</a></div>
+{% endif %}
+{% if election.effective_status=='closed' or session.get('role')=='admin' %}
+<a class="btn btn-outline-primary mt-4" href="{{ url_for('results',election_id=election.id) }}">View election results →</a>
+{% endif %}
+{% endblock %}

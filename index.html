@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="hero p-4 p-md-5 mb-5 reveal">
+  <div class="row align-items-center position-relative">
+    <div class="col-lg-8 py-lg-2">
+      <div class="text-uppercase small fw-bold opacity-75 mb-3" style="letter-spacing:.16em">Participate · Be heard</div>
+      <h1 class="display-4 fw-bold mb-3">Your vote.<br class="d-none d-md-block"> Your voice.</h1>
+      <p class="lead opacity-75 mb-4" style="max-width:570px">A more engaging way to take part. Explore elections, learn about candidates and make your choice count.</p>
+      {% if not session.get('user_id') %}
+      <a class="btn btn-light btn-lg px-4" href="{{ url_for('register') }}">Get started <span aria-hidden="true">→</span></a>
+      {% else %}
+      <a class="btn btn-light btn-lg px-4" href="#elections">Explore elections <span aria-hidden="true">↓</span></a>
+      {% endif %}
+    </div>
+    <div class="col-lg-4 text-center d-none d-lg-block"><div class="hero-orb" aria-hidden="true">✓</div></div>
+  </div>
+</section>
+
+<section id="elections">
+  <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+    <div>
+      <div class="section-kicker mb-2">YOUR COMMUNITY, YOUR CHOICE</div>
+      <h2 class="h2 fw-bold mb-1">Explore elections</h2>
+      <div class="muted">Find an election and see what’s on the ballot.</div>
+    </div>
+    {% if elections %}
+    <div class="d-flex flex-wrap gap-2" role="group" aria-label="Filter elections">
+      <button type="button" class="btn btn-sm btn-primary active" data-election-filter="all" aria-pressed="true">All</button>
+      <button type="button" class="btn btn-sm btn-outline-secondary" data-election-filter="open" aria-pressed="false">Open</button>
+      <button type="button" class="btn btn-sm btn-outline-secondary" data-election-filter="draft" aria-pressed="false">Upcoming</button>
+      <button type="button" class="btn btn-sm btn-outline-secondary" data-election-filter="closed" aria-pressed="false">Closed</button>
+    </div>
+    {% endif %}
+  </div>
+
+  {% if elections %}
+  <div class="row g-3 g-lg-4 mb-4">
+    <div class="col-12">
+      <div class="position-relative">
+        <span class="position-absolute top-50 translate-middle-y ms-3 muted" aria-hidden="true">⌕</span>
+        <input type="search" class="form-control ps-5 bg-white" placeholder="Search elections by name or description…" aria-label="Search elections" data-election-search>
+      </div>
+    </div>
+    {% for e in elections %}
+    <div class="col-md-6 col-lg-4" data-election-card data-status="{{ e.filter_status }}" data-search="{{ (e.title ~ ' ' ~ (e.description or ''))|lower }}">
+      <article class="card election-card h-100 p-4 reveal reveal-delay-{{ loop.index % 3 }}">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          {% if e.effective_status=='open' %}<span class="pill bg-success-subtle text-success">VOTING OPEN</span>
+          {% elif e.effective_status=='closed' %}<span class="pill bg-secondary-subtle text-secondary">CLOSED</span>
+          {% elif e.effective_status=='scheduled' %}<span class="pill bg-light text-primary">SCHEDULED</span>
+          {% else %}<span class="pill bg-light text-primary">UPCOMING</span>{% endif %}
+          <span class="muted small">{{ e.candidate_count }} candidate{{ '' if e.candidate_count==1 else 's' }}</span>
+        </div>
+        <h3 class="h5 fw-bold mb-2">{{ e.title }}</h3>
+        <p class="muted flex-grow-1 mb-4">{{ e.description or 'Election information has not been added yet.' }}</p>
+        <a class="btn btn-primary w-100" href="{{ url_for('election_detail',election_id=e.id) }}">
+          {% if e.effective_status=='open' %}View ballot{% else %}Explore election{% endif %} <span aria-hidden="true">→</span>
+        </a>
+      </article>
+    </div>
+    {% endfor %}
+    <div class="col-12" data-no-matches hidden><div class="card p-5 text-center"><div class="display-6 mb-2" aria-hidden="true">⌕</div><h3 class="h5 fw-bold">No matching elections</h3><p class="muted mb-0">Try another search or filter.</p></div></div>
+  </div>
+  {% else %}
+  <div class="card p-5 text-center">
+    <div class="display-5 mb-3" aria-hidden="true">◉</div><h3 class="h5 fw-bold">The ballot is being prepared</h3>
+    <p class="muted mb-0">There are no elections available just yet. Check back soon.</p>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

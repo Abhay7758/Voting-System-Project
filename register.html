@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block title %}Create account · VoteSphere{% endblock %}
+{% block content %}
+<div class="row justify-content-center py-3 py-md-5">
+  <div class="col-md-7 col-lg-5">
+    <div class="card p-4 p-md-5 reveal">
+      <div class="rounded-4 d-grid place-items-center mb-4" style="width:52px;height:52px;background:#eff1ff;color:#4b64f2;font-size:1.5rem" aria-hidden="true">✦</div>
+      <div class="section-kicker mb-2">JOIN THE COMMUNITY</div>
+      <h1 class="h2 fw-bold">Create your account</h1>
+      <p class="muted mb-4">Add your phone in international format so you can also use it to sign in.</p>
+      <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label class="form-label" for="username">Username</label>
+        <input class="form-control mb-3" id="username" name="username" minlength="3" maxlength="60" required autocomplete="username" placeholder="Choose a username">
+        <label class="form-label" for="phone-number">Phone number <span class="muted fw-normal">(international format)</span></label>
+        <input class="form-control mb-3" id="phone-number" type="tel" name="phone_number" required autocomplete="tel" inputmode="tel" pattern="^\+[1-9][0-9\s().-]{7,24}$" placeholder="+15551234567">
+        <div class="small muted mb-3">Used as a sign-in option and for vote confirmations. In this development version, no SMS is actually sent.</div>
+        <label class="form-label" for="password">Password <span class="muted fw-normal">(10+ characters)</span></label>
+        <input class="form-control mb-4" id="password" type="password" name="password" minlength="10" required autocomplete="new-password" placeholder="Create a strong password">
+        <button class="btn btn-primary btn-lg w-100">Create account <span aria-hidden="true">→</span></button>
+      </form>
+      <p class="small muted mt-4 mb-0 text-center">Already registered? <a class="fw-semibold" href="{{ url_for('login') }}">Sign in</a></p>
+    </div>
+  </div>
+</div>
+{% endblock %}
